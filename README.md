@@ -142,6 +142,6 @@ Chen, D. (2015). *Online Retail* [Dataset]. UCI Machine Learning Repository.
 
 ## Author
 
-**Ignacio Díaz Guidet** — Junior Data Analyst · Python · SQL · Power BI
+**Ignacio Díaz Guidet** — Data Analyst · Python · SQL · Power BI
 
 [LinkedIn](https://www.linkedin.com/in/nachodiazg/) · [GitHub](https://github.com/Nchodiaz)
