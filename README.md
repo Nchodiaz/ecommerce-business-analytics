@@ -115,6 +115,9 @@ If you only want to review the finished analysis, download the
 
 ## Quality controls
 
+**Reproduced from the UCI source on 29 December 2026 (Python 3.12):** both automated tests passed; the full pipeline and insights command completed, reproducing £10,666,684.54 of positive sales, 19,960 orders, 4,338 known customers and all 541,909 source lines with no orphan customer/product keys.
+
+
 - 541,909 source rows reconcile to 541,909 modeled fact rows.
 - Zero orphan customer keys and zero orphan product keys.
 - Sales require positive quantity, positive price and a non-cancelled invoice.
@@ -139,5 +142,6 @@ Chen, D. (2015). *Online Retail* [Dataset]. UCI Machine Learning Repository.
 
 ## Author
 
-**Ignacio Díaz** — Data Analyst · Python · SQL · Power BI  
-[LinkedIn](https://www.linkedin.com/in/nachodiazgcom/) · [GitHub](https://github.com/Nchodiaz)
+**Ignacio Díaz Guidet** — Junior Data Analyst · Python · SQL · Power BI
+
+[LinkedIn](https://www.linkedin.com/in/nachodiazg/) · [GitHub](https://github.com/Nchodiaz)
