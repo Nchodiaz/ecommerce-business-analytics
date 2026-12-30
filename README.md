@@ -3,13 +3,14 @@
 [![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![DuckDB](https://img.shields.io/badge/DuckDB-SQL-FFF000?logo=duckdb&logoColor=black)](https://duckdb.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-dashboard-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
-[![Tests](https://img.shields.io/badge/tests-passing-047857)](#quality-controls)
 
 An end-to-end analytics case study that turns **541,909 raw transaction lines** into an
 auditable star schema, commercial KPIs, customer segments, retention cohorts, an interactive
 dashboard, and a recruiter-friendly Excel report.
 
-![Executive dashboard](assets/dashboard.png)
+[Excel report](reports/ecommerce-business-analytics.xlsx) · [Customer segments](assets/customers.png) · [Retention by cohort](assets/cohorts.png)
+
+![Streamlit sales overview](assets/dashboard.png)
 
 ## Executive summary
 
@@ -28,12 +29,14 @@ exclude anonymous transactions only where identity is required.
 
 ## Business findings
 
-1. **Demand peaks sharply before Christmas.** November 2011 generated £1.51M, the strongest
-   full month in the observed period. Capacity, inventory and campaign planning should ramp
-   before Q4 rather than during the peak.
-2. **Retention is the clearest growth opportunity.** Only 22.7% of acquired customers purchased
-   again one month later on a weighted basis. A post-purchase lifecycle should be tested before
-   increasing acquisition spend.
+1. **Plan for more orders before Christmas.** November 2011 sales rose 30.7% from October,
+   reaching £1.51M. Orders increased from 2,040 to 2,769 (+35.7%) while the average basket
+   fell from £566.17 to £545.14 (−3.7%). Use order volume to plan fulfilment capacity and
+   test complementary product suggestions to lift basket value.
+2. **Test a follow-up after the first observed purchase.** Of 3,974 customers with a full
+   next calendar month, 940 bought again (23.7%). Compare a reminder against a control
+   group using next-month repurchase as the outcome. November's cohort lacks a complete
+   December follow-up and is excluded from that calculation.
 3. **A valuable group is at risk.** The RFM model identifies 662 at-risk customers representing
    £0.83M in historical sales. This is a focused win-back audience rather than a generic discount
    list.
@@ -43,6 +46,15 @@ exclude anonymous transactions only where identity is required.
 5. **The product ranking needs business rules.** Postage, fees and accounting adjustments are
    excluded from merchandise rankings, preventing operational codes from appearing as “top
    products.”
+
+## Reading the cohort chart
+
+![Monthly repurchase rates by observed cohort](assets/cohorts.png)
+
+A blank cell means follow-up is incomplete. Zero means no customer returned that month.
+Each customer's first recorded order defines their cohort. Customers may have bought
+before the dataset starts. Excluding the initial December 2010 cohort as a sensitivity
+check gives 616 of 3,089 customers (19.9%) for the next-month rate.
 
 ## Questions answered
 
@@ -102,6 +114,7 @@ python -m venv .venv
 # macOS/Linux: source .venv/bin/activate
 python -m pip install -r requirements.txt
 python -m src.pipeline
+python -m src.insights
 pytest -q
 streamlit run app.py
 ```
@@ -111,19 +124,16 @@ plus analysis-ready CSV exports. Raw and processed transaction data are intentio
 from Git.
 
 If you only want to review the finished analysis, download the
-[Excel executive report](reports/ecommerce-business-analytics.xlsx).
+[Excel executive report](reports/ecommerce-business-analytics.xlsx). Use the country selector on **Market explorer** to compare any of the top 16 markets with the overall average order value.
 
 ## Quality controls
-
-**Reproduced from the UCI source on 29 December 2026 (Python 3.12):** both automated tests passed; the full pipeline and insights command completed, reproducing £10,666,684.54 of positive sales, 19,960 orders, 4,338 known customers and all 541,909 source lines with no orphan customer/product keys.
-
 
 - 541,909 source rows reconcile to 541,909 modeled fact rows.
 - Zero orphan customer keys and zero orphan product keys.
 - Sales require positive quantity, positive price and a non-cancelled invoice.
 - Returns and cancellations remain visible as a separate value measure.
 - RFM scores use deterministic tie-breaking, so repeated runs produce the same segments.
-- Unit tests cover header normalization and sale/return classification.
+- Unit tests cover header normalization, sales, returns, zero repeat purchases and incomplete follow-up.
 
 ## Limitations
 
@@ -131,8 +141,8 @@ If you only want to review the finished analysis, download the
   measures sales rather than profit or campaign ROI.
 - Customer IDs are missing on 135,080 rows. Those rows remain in commercial totals but cannot be
   included in customer segmentation or cohorts.
-- December 2010 and December 2011 are partial months and should not be used for like-for-like
-  monthly comparisons.
+- The source runs from 1 December 2010 to 9 December 2011. Totals include all rows. Monthly
+  comparisons use only months fully inside those dates and assume continuous source coverage.
 - RFM segments are analytical heuristics and should be validated through controlled campaigns.
 
 ## Data source

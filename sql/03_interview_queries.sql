@@ -6,6 +6,7 @@ SELECT
     average_order_value,
     ROUND((revenue / lag(revenue) OVER (ORDER BY month)) - 1, 4) AS revenue_mom
 FROM monthly_performance
+WHERE is_complete
 ORDER BY month;
 
 -- 2) Which non-domestic markets combine scale with attractive order value?

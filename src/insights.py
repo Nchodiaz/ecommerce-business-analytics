@@ -15,12 +15,15 @@ def show(connection: duckdb.DuckDBPyConnection, title: str, query: str) -> None:
 if __name__ == "__main__":
     database_path = ROOT / "data" / "processed" / "online_retail.duckdb"
     with duckdb.connect(database_path, read_only=True) as con:
-        show(con, "MONTHS", "SELECT * FROM monthly_performance ORDER BY revenue DESC LIMIT 4")
+        show(
+            con, "MONTHS",
+            "SELECT * FROM monthly_performance WHERE is_complete ORDER BY revenue DESC LIMIT 4",
+        )
         show(
             con,
             "COUNTRIES",
             """SELECT * FROM country_performance
-               WHERE market_type = 'International' LIMIT 5""",
+               WHERE market_type = 'International' ORDER BY revenue DESC LIMIT 5""",
         )
         show(
             con,
@@ -32,7 +35,8 @@ if __name__ == "__main__":
         show(
             con,
             "RETENTION",
-            """SELECT cohort_index,
+            """SELECT cohort_index, SUM(active_customers) AS returning,
+                      SUM(cohort_size) AS eligible,
                       ROUND(SUM(active_customers)::DOUBLE / SUM(cohort_size), 4)
                           AS weighted_retention
                FROM cohort_retention WHERE cohort_index BETWEEN 0 AND 6
@@ -42,5 +46,5 @@ if __name__ == "__main__":
             con,
             "PRODUCTS",
             """SELECT product_description, revenue, units_sold
-               FROM product_performance LIMIT 5""",
+               FROM product_performance ORDER BY revenue DESC LIMIT 5""",
         )

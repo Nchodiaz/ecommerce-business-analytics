@@ -16,7 +16,7 @@ st.set_page_config(page_title="E-commerce Business Analytics", page_icon="📊",
 def load_csv(name: str, parse_dates: list[str] | None = None) -> pd.DataFrame:
     path = EXPORTS / f"{name}.csv"
     if not path.exists():
-        st.error("No encuentro los datos procesados. Ejecuta `python -m src.pipeline`.")
+        st.error("Missing exports. Run `python -m src.pipeline`.")
         st.stop()
     return pd.read_csv(path, parse_dates=parse_dates)
 
@@ -31,7 +31,7 @@ cohorts = load_csv("cohort_retention", ["cohort_month", "order_month"])
 st.title("E-commerce Business Analytics")
 st.caption(
     f"UCI Online Retail · {kpis.start_date:%d %b %Y}–{kpis.end_date:%d %b %Y} · "
-    "Ventas positivas separadas de cancelaciones y devoluciones"
+    "Sales exclude returns and cancellations. Totals include partial months."
 )
 
 cards = st.columns(5)
@@ -46,7 +46,10 @@ overview, customers_tab, cohorts_tab = st.tabs(["Performance", "Customers", "Coh
 with overview:
     left, right = st.columns((1.7, 1))
     with left:
-        fig = px.line(monthly, x="month", y="revenue", markers=True, title="Monthly revenue")
+        fig = px.line(
+            monthly[monthly.is_complete], x="month", y="revenue", markers=True,
+            title="Monthly revenue · complete months only",
+        )
         fig.update_traces(line_color="#14B8A6", line_width=3)
         fig.update_layout(yaxis_tickprefix="£", yaxis_tickformat=",.0f", xaxis_title=None)
         st.plotly_chart(fig, use_container_width=True)
@@ -105,8 +108,21 @@ with customers_tab:
         st.plotly_chart(fig, use_container_width=True)
 
 with cohorts_tab:
+    m1 = cohorts[cohorts.cohort_index == 1]
+    if not m1.empty:
+        returned, eligible = m1.active_customers.sum(), m1.cohort_size.sum()
+        st.write(
+            f"**{returned / eligible:.1%} repurchased the next calendar month** "
+            f"({returned:,} of {eligible:,} customers)."
+        )
+    st.caption(
+        "Cohorts start at the first observed purchase. Blank cells lack complete follow-up. "
+        "A zero means no customer returned."
+    )
     max_horizon = int(min(12, cohorts.cohort_index.max()))
-    horizon = st.slider("Months since first purchase", 1, max_horizon, min(6, max_horizon))
+    horizon = max_horizon
+    if max_horizon > 1:
+        horizon = st.slider("Months since first purchase", 1, max_horizon, min(6, max_horizon))
     matrix = (
         cohorts.query("cohort_index <= @horizon")
         .pivot(index="cohort_month", columns="cohort_index", values="retention_rate")
@@ -120,9 +136,11 @@ with cohorts_tab:
         color_continuous_scale=["#EFF6FF", "#3B82F6", "#0F172A"],
         zmin=0,
         zmax=1,
-        labels={"x": "Months since acquisition", "y": "Cohort", "color": "Retention"},
+        labels={"x": "Months since first observed purchase", "y": "Cohort", "color": "Retention"},
         title="Monthly cohort retention",
     )
+    fig.update_yaxes(type="category", dtick=1)
+    fig.update_xaxes(dtick=1)
     st.plotly_chart(fig, use_container_width=True)
 
 st.caption("Source: UCI Machine Learning Repository · Online Retail (Chen, 2015).")
