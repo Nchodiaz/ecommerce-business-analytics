@@ -17,15 +17,22 @@ SELECT
     MAX(CAST(invoice_date AS DATE)) AS end_date
 FROM sales;
 
+-- A calendar month is comparable only within the observed source boundaries.
+CREATE VIEW observation_bounds AS
+SELECT MIN(invoice_date)::DATE AS first_day, MAX(invoice_date)::DATE AS last_day
+FROM fact_transactions;
+
 CREATE TABLE monthly_performance AS
 SELECT
     date_trunc('month', invoice_date)::DATE AS month,
+    date_trunc('month', invoice_date)::DATE >= MIN(first_day)
+        AND last_day(date_trunc('month', invoice_date)::DATE) <= MAX(last_day) AS is_complete,
     ROUND(SUM(sales_revenue), 2) AS revenue,
     COUNT(DISTINCT invoice_id) AS orders,
     COUNT(DISTINCT customer_id) AS active_customers,
     SUM(quantity)::BIGINT AS units_sold,
     ROUND(SUM(sales_revenue) / COUNT(DISTINCT invoice_id), 2) AS average_order_value
-FROM fact_transactions
+FROM fact_transactions CROSS JOIN observation_bounds
 WHERE is_sale
 GROUP BY 1
 ORDER BY 1;
@@ -116,27 +123,33 @@ activity AS (
     SELECT
         c.cohort_month,
         m.order_month,
-        date_diff('month', c.cohort_month, m.order_month) AS cohort_index,
         COUNT(DISTINCT m.customer_id) AS active_customers
     FROM customer_months m
     JOIN cohorts c USING (customer_id)
-    GROUP BY 1, 2, 3
+    GROUP BY 1, 2
 ),
 sizes AS (
     SELECT cohort_month, COUNT(*) AS cohort_size
     FROM cohorts
     GROUP BY cohort_month
 )
+-- Include months with zero repeat purchases. Unfinished follow-up stays absent.
 SELECT
-    a.cohort_month,
-    a.order_month,
-    a.cohort_index,
+    s.cohort_month,
+    calendar.order_month::DATE AS order_month,
+    date_diff('month', s.cohort_month, calendar.order_month) AS cohort_index,
     s.cohort_size,
-    a.active_customers,
-    ROUND(a.active_customers::DOUBLE / s.cohort_size, 4) AS retention_rate
-FROM activity a
-JOIN sizes s USING (cohort_month)
-ORDER BY cohort_month, cohort_index;
+    coalesce(a.active_customers, 0) AS active_customers,
+    ROUND(coalesce(a.active_customers, 0)::DOUBLE / s.cohort_size, 4) AS retention_rate
+FROM sizes s
+CROSS JOIN observation_bounds b
+CROSS JOIN LATERAL generate_series(
+    s.cohort_month, b.last_day, INTERVAL 1 MONTH
+) calendar(order_month)
+LEFT JOIN activity a
+    ON a.cohort_month = s.cohort_month AND a.order_month = calendar.order_month
+WHERE last_day(calendar.order_month) <= b.last_day AND s.cohort_month >= b.first_day
+ORDER BY s.cohort_month, calendar.order_month;
 
 CREATE TABLE data_quality AS
 SELECT 'source_rows' AS check_name, COUNT(*)::DOUBLE AS check_value FROM raw_transactions

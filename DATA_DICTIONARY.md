@@ -28,11 +28,11 @@
 | Mart | Grain | Purpose |
 |---|---|---|
 | `kpi_summary` | one row | Executive commercial performance |
-| `monthly_performance` | month | Trend, demand and basket economics |
+| `monthly_performance` | month | Trend and order value. `is_complete` marks months fully within source dates |
 | `country_performance` | country | Geographic scale and order value |
 | `product_performance` | merchandise product | Product demand and revenue |
 | `rfm_segments` | known customer | Recency, frequency, monetary value and segment |
-| `cohort_retention` | acquisition cohort × activity month | Repeat purchase behavior |
+| `cohort_retention` | first observed purchase cohort × complete follow-up month | Repeat purchase behavior |
 | `data_quality` | validation check | Source completeness and referential integrity |
 
 ## KPI definitions
@@ -44,5 +44,5 @@
 | Customers | Distinct known customers on sale lines |
 | Average order value | Revenue / distinct sale orders |
 | Return value rate | Return value / positive sales revenue |
-| Cohort retention | Active customers in month N / cohort size at month 0 |
+| Cohort retention | Known customers purchasing in month N / original cohort size. Pooled rates use the sum of both counts across eligible cohorts. |
 
